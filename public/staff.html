@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff Check-in</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Staff check-in</h1>
+    <p>Paste or scan a signed ticket code.</p>
+    <form id="checkin-form">
+      <label for="code">QR code</label>
+      <textarea id="code" required></textarea>
+      <button type="submit">Check in</button>
+    </form>
+    <div id="result" role="status" aria-live="polite"></div>
+  </main>
+  <script type="module" src="/js/staff.js"></script>
+</body>
+</html>

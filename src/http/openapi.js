@@ -333,6 +333,39 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/bookings/{reference}/qr': {
+      get: {
+        tags: ['Bookings'],
+        summary: 'Get a signed QR code for a paid booking',
+        operationId: 'getBookingQr',
+        security: asUser,
+        parameters: [referenceParam],
+        responses: {
+          200: { description: 'A signed QR payload.', ...json({ type: 'object', properties: { code: { type: 'string' } }, required: ['code'] }) },
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+          404: errors.notFound,
+          409: errorResponse('The booking is not paid.', ['INVALID_STATE']),
+        },
+      },
+    },
+    '/api/checkin': {
+      post: {
+        tags: ['Bookings'],
+        summary: 'Staff check-in',
+        description: 'A staff account verifies a signed QR code. Forged and repeated scans are rejected.',
+        operationId: 'checkin',
+        security: asUser,
+        requestBody: { required: true, ...json({ type: 'object', required: ['code'], properties: { code: { type: 'string' } } }) },
+        responses: {
+          200: { description: 'The ticket was checked in.', ...json({ type: 'object', properties: { status: { const: 'checked_in' }, reference: { type: 'string' }, quantity: { type: 'integer' }, scannedAt: { type: 'string' } } }) },
+          400: errorResponse('The QR code is forged or invalid.', ['INVALID_QR']),
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+          409: errorResponse('The ticket was already scanned.', ['DUPLICATE_CHECKIN']),
+        },
+      },
+    },
     '/api/bookings/{reference}/refund-preview': {
       get: {
         tags: ['Bookings'],

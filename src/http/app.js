@@ -42,6 +42,8 @@ const STATUS_BY_CODE = {
   OFFER_EXPIRED: 410,
   BOOKING_EXPIRED: 410,
   EVENT_STARTED: 409,
+  INVALID_QR: 400,
+  DUPLICATE_CHECKIN: 409,
 };
 
 function sendJson(response, status, body) {
@@ -49,7 +51,7 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-function sendError(response, status, code, message) {
+function sendError(response, status, code, message, details) {
   sendJson(response, status, { error: { code, message } });
 }
 
@@ -131,9 +133,26 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
   if (!router.match('GET', '/health')) {
     router.get('/health', () => ({ status: 200, body: { status: 'ok' } }));
   }
+  const rateLimit = new Map();
 
   return createServer(async (request, response) => {
     try {
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+      response.setHeader('X-Frame-Options', 'DENY');
+      response.setHeader('Referrer-Policy', 'no-referrer');
+      response.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'");
+      const ip = request.socket.remoteAddress || 'unknown';
+      if (request.method === 'POST') {
+        const now = Date.now();
+        const entry = rateLimit.get(ip);
+        const fresh = !entry || now - entry.startedAt >= 60_000 ? { startedAt: now, count: 0 } : entry;
+        fresh.count += 1;
+        rateLimit.set(ip, fresh);
+        if (fresh.count > 300) {
+          sendError(response, 429, 'RATE_LIMITED', 'Too many requests. Try again later.');
+          return;
+        }
+      }
       const url = new URL(request.url, 'http://localhost');
       const route = router.match(request.method ?? 'GET', url.pathname);
       const body = await readJsonBody(request);
@@ -155,7 +174,7 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
         return;
       }
       if (error instanceof DomainError) {
-        sendError(response, STATUS_BY_CODE[error.code] ?? 400, error.code, error.message);
+        sendError(response, STATUS_BY_CODE[error.code] ?? 400, error.code, error.message, error.details);
         return;
       }
       sendError(response, 500, 'INTERNAL_ERROR', 'An unexpected error occurred');

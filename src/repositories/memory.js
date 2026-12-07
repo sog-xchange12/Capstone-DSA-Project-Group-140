@@ -14,6 +14,7 @@ export function createMemoryRepository() {
   const tiers = new Map(); // tierId -> tier
   const bookings = new Map(); // reference -> booking  (O(1) lookup by reference)
   const waitlist = new Map(); // entry id -> waitlist entry
+  const checkins = new Map();
 
   return {
     async insertUser(user) {
@@ -99,6 +100,19 @@ export function createMemoryRepository() {
       if (!booking || booking.status !== expectedStatus) return false;
       bookings.set(reference, copy(cancelled));
       return true;
+    },
+    async checkInBookingCompareAndSet(reference, expectedStatus, checkedIn) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== expectedStatus) return false;
+      bookings.set(reference, copy(checkedIn));
+      return true;
+    },
+    async recordCheckin(checkin) {
+      if (!checkins.has(checkin.reference)) checkins.set(checkin.reference, copy(checkin));
+      return copy(checkins.get(checkin.reference));
+    },
+    async findCheckin(reference) {
+      return copy(checkins.get(reference));
     },
     async listPendingBookings() {
       return [...bookings.values()].filter((booking) => booking.status === 'pending').map(copy);

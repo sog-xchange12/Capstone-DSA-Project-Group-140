@@ -58,6 +58,7 @@ const toBooking = (row) =>
     createdAt: row.created_at,
     paidAt: row.paid_at,
     cancelledAt: row.cancelled_at,
+    checkedInAt: row.checked_in_at,
   });
 
 const toWaitlistEntry = (row) =>
@@ -119,13 +120,21 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     findBookingByReference: db.prepare('SELECT * FROM bookings WHERE reference = ?'),
     listBookingsForUser: db.prepare('SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC, rowid DESC'),
     updateBooking: db.prepare(
-      `UPDATE bookings SET status = ?, charge_id = ?, paid_at = ?, cancelled_at = ?
+      `UPDATE bookings SET status = ?, charge_id = ?, paid_at = ?, cancelled_at = ?, checked_in_at = ?
        WHERE reference = ?`,
     ),
     cancelBookingCompareAndSet: db.prepare(
       `UPDATE bookings SET status = ?, cancelled_at = ?
        WHERE reference = ? AND status = ?`,
     ),
+    checkInBookingCompareAndSet: db.prepare(
+      `UPDATE bookings SET status = 'checked_in', checked_in_at = ?
+       WHERE reference = ? AND status = 'paid'`,
+    ),
+    insertCheckin: db.prepare(
+      'INSERT OR IGNORE INTO checkins (reference, staff_id, scanned_at) VALUES (?, ?, ?)',
+    ),
+    findCheckin: db.prepare('SELECT * FROM checkins WHERE reference = ?'),
     listPendingBookings: db.prepare(`SELECT * FROM bookings WHERE status = 'pending'`),
     insertWaitlistEntry: db.prepare(
       `INSERT INTO waitlist_entries (id, tier_id, user_id, status, joined_at, offered_at, expires_at)
@@ -253,6 +262,7 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
         booking.chargeId ?? null,
         booking.paidAt ?? null,
         booking.cancelledAt ?? null,
+        booking.checkedInAt ?? null,
         booking.reference,
       );
       return findBooking(booking.reference);
@@ -264,6 +274,18 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
         reference,
         expectedStatus,
       ).changes === 1;
+    },
+    async checkInBookingCompareAndSet(reference, expectedStatus, checkedIn) {
+      return sql.checkInBookingCompareAndSet.run(checkedIn.checkedInAt, reference).changes === 1;
+    },
+    async recordCheckin(checkin) {
+      sql.insertCheckin.run(checkin.reference, checkin.staffId, checkin.scannedAt);
+      const row = sql.findCheckin.get(checkin.reference);
+      return row && { reference: row.reference, staffId: row.staff_id, scannedAt: row.scanned_at };
+    },
+    async findCheckin(reference) {
+      const row = sql.findCheckin.get(reference);
+      return row && { reference: row.reference, staffId: row.staff_id, scannedAt: row.scanned_at };
     },
     async listPendingBookings() {
       return sql.listPendingBookings.all().map(toBooking);

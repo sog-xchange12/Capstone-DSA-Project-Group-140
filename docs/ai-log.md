@@ -73,4 +73,11 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What came back:** A controllable clock, `calculateRefund`, refund support in the mock gateway, atomic booking cancellation, waitlist entry and offer data in memory/SQLite, seat-offer and maintenance services, API routes, basic frontend controls, and focused tests.
 - **What was wrong (or "nothing"):** The first implementation needed a Build 8 compile fix in the seat service return object. The existing Build 7 API test that said paid cancellation was unsupported also had to be updated to expect a refunded booking, and the cancellation test was given a future event date. The instructor-supplied `docs/debugging-exercise.md` was not present in the repository, so its write-up could not be added. I reviewed the seat, refund, expiry, and waitlist paths and ran the complete test suite.
 - **Additional Build 8 review:** Added a debugging write-up in `docs/debugging-exercise.md`, expanded waitlist and refund tests, documented the Build 8 API routes in OpenAPI, and fixed the plain-JavaScript and React countdown surfaces.
+
+## Build 9
+
+### Prompt 1: Build 9 prompt
+- **What I asked:** Add signed paid-ticket QR codes, staff check-in, forged and duplicate rejection, atomic simultaneous check-in, security headers, rate limiting, a staff browser page, CI, tests and OpenAPI documentation.
+- **What came back:** HMAC-signed QR payloads, a check-in service and atomic repository update, staff API route and page, response security headers, a basic POST rate limit, GitHub Actions CI, and Build 9 tests.
+- **What was wrong (or "nothing"):** I reviewed the first draft and added explicit SQLite migration support for `checked_in_at`, a `checkins` table, memory-repository parity, duplicate-scan first-used details, and OpenAPI coverage. QR codes do not contain card or personal data.
 -

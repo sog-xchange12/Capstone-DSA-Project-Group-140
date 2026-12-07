@@ -35,6 +35,22 @@ async function loadTickets() {
         status.textContent = `Payment status: ${booking.status}`;
         card.append(title, details, reference, status);
 
+        if (booking.status === 'paid') {
+          const qrButton = document.createElement('button');
+          qrButton.textContent = 'Show QR code';
+          qrButton.addEventListener('click', async () => {
+            try {
+              const { code } = await api.getBookingQr(booking.reference);
+              const qr = document.createElement('pre');
+              qr.textContent = code;
+              qrButton.replaceWith(qr);
+            } catch (error) {
+              pageMessage.textContent = error.message;
+            }
+          });
+          card.append(qrButton);
+        }
+
         if (booking.status === 'paid' || booking.status === 'pending') {
           const cancel = document.createElement('button');
           cancel.textContent = 'Cancel booking';

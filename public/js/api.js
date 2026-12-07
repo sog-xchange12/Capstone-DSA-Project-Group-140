@@ -41,6 +41,10 @@ async function request(path, { method = 'GET', body, auth = false } = {}) {
   return data;
 }
 
+export function api(path, options) {
+  return request(path, { ...options, auth: true });
+}
+
 // Public account functions
 export function signup(details) {
   return request('/auth/signup', { method: 'POST', body: details });
@@ -112,6 +116,10 @@ export function cancelBooking(reference) {
 
 export function getRefundPreview(reference) {
   return request(`/bookings/${encodeURIComponent(reference)}/refund-preview`, { auth: true });
+}
+
+export function getBookingQr(reference) {
+  return request(`/bookings/${encodeURIComponent(reference)}/qr`, { auth: true });
 }
 
 export function joinWaitlist(tierId) {

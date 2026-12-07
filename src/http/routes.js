@@ -24,7 +24,7 @@ function searchCriteria(query) {
   };
 }
 
-export function registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, authSecret, now }) {
+export function registerApiRoutes(router, { eventService, bookingService, waitlistService, checkinService, authService, authSecret, now }) {
   const { optionalUser, requireUser, requireRole } = createGuards({ authSecret, now });
 
   router.get('/openapi.json', () => ({ status: 200, body: openApiDocument }));
@@ -101,6 +101,16 @@ export function registerApiRoutes(router, { eventService, bookingService, waitli
   router.post('/api/bookings/:reference/cancel', async ({ request, params }) => ({
     status: 200,
     body: await bookingService.cancel(requireRole(request, 'attendee').id, params.reference),
+  }));
+
+  router.get('/api/bookings/:reference/qr', async ({ request, params }) => ({
+    status: 200,
+    body: await checkinService.createForBooking(requireRole(request, 'attendee').id, params.reference),
+  }));
+
+  router.post('/api/checkin', async ({ request, body }) => ({
+    status: 200,
+    body: await checkinService.scan(requireRole(request, 'staff').id, body?.code),
   }));
 
   router.get('/api/bookings/:reference/refund-preview', async ({ request, params }) => ({

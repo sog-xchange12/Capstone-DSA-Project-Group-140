@@ -52,7 +52,14 @@ CREATE TABLE IF NOT EXISTS bookings (
   charge_id     TEXT,
   created_at    TEXT NOT NULL,
   paid_at       TEXT,
-  cancelled_at  TEXT
+  cancelled_at  TEXT,
+  checked_in_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS checkins (
+  reference   TEXT PRIMARY KEY REFERENCES bookings (reference) ON DELETE CASCADE,
+  staff_id    TEXT NOT NULL REFERENCES users (id),
+  scanned_at  TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS waitlist_entries (
