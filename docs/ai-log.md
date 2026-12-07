@@ -80,4 +80,8 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** Add signed paid-ticket QR codes, staff check-in, forged and duplicate rejection, atomic simultaneous check-in, security headers, rate limiting, a staff browser page, CI, tests and OpenAPI documentation.
 - **What came back:** HMAC-signed QR payloads, a check-in service and atomic repository update, staff API route and page, response security headers, a basic POST rate limit, GitHub Actions CI, and Build 9 tests.
 - **What was wrong (or "nothing"):** I reviewed the first draft and added explicit SQLite migration support for `checked_in_at`, a `checkins` table, memory-repository parity, duplicate-scan first-used details, and OpenAPI coverage. QR codes do not contain card or personal data.
--
+
+### Prompt 2: fix the failed CI setup
+- **What I asked:** Inspect the failed Build 9 workflow and make the CI install step work.
+- **What came back:** The workflow stopped in `actions/setup-node` before running tests because npm caching requires a lockfile; this package has no external dependencies.
+- **What was wrong (or "nothing"):** Generated the matching dependency-free `package-lock.json`. Verified `npm ci` and `npm test` locally: all 207 tests passed.
