@@ -44,7 +44,7 @@ function tierRow(event, tier) {
   const message = el('p', { role: 'alert', class: 'error', text: '' });
 
   const input = el('input', { id: inputId, name: 'quantity', type: 'number', min: 1, max, value: 1, disabled: soldOut });
-  const button = el('button', { type: 'submit', class: 'primary', disabled: soldOut, text: soldOut ? 'Sold out' : 'Book' });
+  const button = el('button', { type: 'submit', class: 'primary', text: soldOut ? 'Join waitlist' : 'Book' });
 
   const form = el('form', { class: 'tier-form' }, [
     el('label', { for: inputId, text: 'Quantity' }),
@@ -54,6 +54,17 @@ function tierRow(event, tier) {
 
   form.addEventListener('submit', async (submitEvent) => {
     submitEvent.preventDefault();
+    if (soldOut) {
+      button.disabled = true;
+      try {
+        await api.joinWaitlist(tier.id);
+        message.textContent = 'You joined the waitlist.';
+      } catch (error) {
+        message.textContent = error.message;
+        button.disabled = false;
+      }
+      return;
+    }
     const quantity = Number(input.value);
     // Never trust the picker's max: people can type past it.
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > max) {

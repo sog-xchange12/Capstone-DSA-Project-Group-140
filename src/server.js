@@ -9,6 +9,10 @@ import { createBookingService } from './services/bookingService.js';
 import { createEventService } from './services/eventService.js';
 import { AUTH_SECRET, DATABASE_PATH, PORT } from './config.js';
 import { createAuthService } from './services/authService.js';
+import { createClock } from './lib/clock.js';
+import { createSeatService } from './services/seatService.js';
+import { createWaitlistService } from './services/waitlistService.js';
+import { createMaintenance } from './jobs/maintenance.js';
 
 // The one place where the layers are wired together. Tests call this too, and
 // can pass in their own repository or payment gateway. With no repository, it
@@ -18,19 +22,48 @@ export function createTicketingServer({
   paymentGateway = createMockPaymentGateway(),
   // The secret that signs login tokens. Tests pass their own.
   authSecret = AUTH_SECRET ?? randomBytes(32).toString('hex'),
+  clock = createClock(),
+  holdTimeMs = 15 * 60 * 1000,
+  offerTimeMs = 15 * 60 * 1000,
 } = {}) {
   const eventService = createEventService({ repository });
-  const bookingService = createBookingService({ repository, paymentGateway });
+  const seatService = createSeatService({ repository, clock, offerTimeMs });
+  const bookingService = createBookingService({
+    repository,
+    paymentGateway,
+    seatService,
+    holdTimeMs,
+    now: clock.now,
+  });
   const authService = createAuthService({ repository, authSecret });
-  const router = registerApiRoutes(new Router(), { eventService, bookingService, authService, authSecret });
-  return createAppServer({ router });
+  const waitlistService = createWaitlistService({ repository, seatService, clock });
+  const maintenance = createMaintenance({ repository, seatService, clock, holdTimeMs });
+  const router = registerApiRoutes(new Router(), {
+    eventService,
+    bookingService,
+    waitlistService,
+    authService,
+    authSecret,
+  });
+  const app = createAppServer({ router });
+  app.maintenance = maintenance;
+  app.seatService = seatService;
+  app.waitlistService = waitlistService;
+  return app;
 }
 
 // The real server keeps its data in a SQLite file, so it survives a restart.
 export function startServer(port = PORT, databasePath = DATABASE_PATH) {
   const repository = createSqliteRepository({ path: databasePath });
   const server = createTicketingServer({ repository });
-  server.on('close', () => repository.close());
+  const maintenanceTimer = setInterval(() => {
+    server.maintenance.run().catch((error) => console.error('Maintenance job failed:', error));
+  }, 60 * 1000);
+  maintenanceTimer.unref();
+  server.on('close', () => {
+    clearInterval(maintenanceTimer);
+    repository.close();
+  });
   server.listen(port, () => {
     console.log(`Event ticketing server listening on port ${port}`);
     console.log(`Data is stored in ${databasePath}`);

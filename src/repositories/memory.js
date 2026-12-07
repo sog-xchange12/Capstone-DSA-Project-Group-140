@@ -13,6 +13,7 @@ export function createMemoryRepository() {
   const events = new Map(); // eventId -> event
   const tiers = new Map(); // tierId -> tier
   const bookings = new Map(); // reference -> booking  (O(1) lookup by reference)
+  const waitlist = new Map(); // entry id -> waitlist entry
 
   return {
     async insertUser(user) {
@@ -92,6 +93,48 @@ export function createMemoryRepository() {
     async updateBooking(booking) {
       bookings.set(booking.reference, copy(booking));
       return copy(booking);
+    },
+    async cancelBookingCompareAndSet(reference, expectedStatus, cancelled) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== expectedStatus) return false;
+      bookings.set(reference, copy(cancelled));
+      return true;
+    },
+    async listPendingBookings() {
+      return [...bookings.values()].filter((booking) => booking.status === 'pending').map(copy);
+    },
+    async insertWaitlistEntry(entry) {
+      if ([...waitlist.values()].some((item) => item.tierId === entry.tierId && item.userId === entry.userId)) {
+        throw new Error('UNIQUE constraint failed: waitlist_entries.tier_id, waitlist_entries.user_id');
+      }
+      waitlist.set(entry.id, copy(entry));
+      return copy(entry);
+    },
+    async findWaitlistEntry(id) {
+      return copy(waitlist.get(id));
+    },
+    async findWaitlistEntryForUser(tierId, userId) {
+      return copy([...waitlist.values()].find((entry) => entry.tierId === tierId && entry.userId === userId));
+    },
+    async listWaitlistForTier(tierId) {
+      return [...waitlist.values()]
+        .filter((entry) => entry.tierId === tierId && entry.status === 'waiting')
+        .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))
+        .map(copy);
+    },
+    async updateWaitlistEntry(entry) {
+      waitlist.set(entry.id, copy(entry));
+      return copy(entry);
+    },
+    async findActiveOfferForUser(tierId, userId) {
+      return copy([...waitlist.values()].find((entry) =>
+        entry.tierId === tierId && entry.userId === userId && entry.status === 'offered'));
+    },
+    async listWaitlistEntriesForTier(tierId) {
+      return [...waitlist.values()].filter((entry) => entry.tierId === tierId).map(copy);
+    },
+    async listWaitlistForUser(userId) {
+      return [...waitlist.values()].filter((entry) => entry.userId === userId).map(copy);
     },
 
     close() {},

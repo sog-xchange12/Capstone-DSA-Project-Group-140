@@ -110,6 +110,22 @@ export function cancelBooking(reference) {
   });
 }
 
+export function getRefundPreview(reference) {
+  return request(`/bookings/${encodeURIComponent(reference)}/refund-preview`, { auth: true });
+}
+
+export function joinWaitlist(tierId) {
+  return request('/waitlist', { method: 'POST', body: { tierId }, auth: true });
+}
+
+export function listWaitlist() {
+  return request('/waitlist', { auth: true });
+}
+
+export function acceptWaitlistOffer(entryId) {
+  return request(`/waitlist/${encodeURIComponent(entryId)}/accept`, { method: 'POST', auth: true });
+}
+
 // Organizer functions
 export function listMyEvents() {
   return request('/my/events', { auth: true });

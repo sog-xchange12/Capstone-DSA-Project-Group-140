@@ -3,12 +3,19 @@
 Every time you give an AI tool a significant prompt, add an entry. Three lines each.
 "Nothing was wrong" is allowed, but it is rarely true. Your instructor will read this.
 
+## Build 1
+
+### Prompt 1: Build 1 prompt (docs/build-1.md)
+- **What I asked:** Create the terminal domain core, linked-list waitlist queue, ticket inventory rules, demo, benchmark, and package scripts.
+- **What came back:** Domain error and id utilities, a FIFO linked-list queue, a store for events/tiers/bookings, and runnable demo and benchmark scripts.
+- **What was wrong (or "nothing"):** The implementation was reviewed by running the demo and benchmark. The demo covers sold-out, refused, waitlisted, cancelled, and next-in-line behavior; the benchmark demonstrates the lookup complexity difference.
+
 ## Build 2
 
 ### Prompt 1: Build 2 prompt (docs/build-2.md)
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** Add merge sort, event search/filter/sort rules, S02-S06 coverage, and the Node test runner.
+- **What came back:** Pure sorting and search functions, domain tests, stable sorting behavior, and an `npm test` script.
+- **What was wrong (or "nothing"):** Reviewed the tests and confirmed that filtering/sorting does not mutate input. S04 acceptance criteria were incomplete in the source document and have now been written explicitly.
 
 ### Prompt 2:
 - **What I asked:**
@@ -58,4 +65,12 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What came back:** Password and token utilities, authentication services and guards, protected API routes, frontend signup and login pages, My Tickets, Organizer Dashboard, and a fetch-based API client.
 - **What was wrong (or "nothing"):** The homepage expected each event to contain a `tiers` array, but the real API returned event summaries with `minPriceCents` and `seatsLeft`. This caused a JavaScript error, so I corrected the homepage to use the actual API response. The My Tickets page also referenced the wrong JavaScript filename, which caused a 404; I corrected the script path. I verified signup, login, event publishing, booking, payment and ticket display in the browser. All 194 tests passed.
 - **Rules I was unsure about:** The AI prompt says another attendee accessing someone else's booking should receive `NOT_FOUND`, while S13 says `FORBIDDEN`. I followed S13 and used `FORBIDDEN`. The prompt also mentions `src/routes/auth.js`, but the project implements authentication routes in `src/http/routes.js`.
+
+## Build 8
+
+### Prompt 1: Build 8 prompt (docs/build-8.md)
+- **What I asked:** Implement the refund policy, paid and unpaid cancellation rules, timed waitlist offers, unpaid hold expiry, the API/UI surfaces, and focused Build 8 tests.
+- **What came back:** A controllable clock, `calculateRefund`, refund support in the mock gateway, atomic booking cancellation, waitlist entry and offer data in memory/SQLite, seat-offer and maintenance services, API routes, basic frontend controls, and focused tests.
+- **What was wrong (or "nothing"):** The first implementation needed a Build 8 compile fix in the seat service return object. The existing Build 7 API test that said paid cancellation was unsupported also had to be updated to expect a refunded booking, and the cancellation test was given a future event date. The instructor-supplied `docs/debugging-exercise.md` was not present in the repository, so its write-up could not be added. I reviewed the seat, refund, expiry, and waitlist paths and ran the complete test suite.
+- **Additional Build 8 review:** Added a debugging write-up in `docs/debugging-exercise.md`, expanded waitlist and refund tests, documented the Build 8 API routes in OpenAPI, and fixed the plain-JavaScript and React countdown surfaces.
 -

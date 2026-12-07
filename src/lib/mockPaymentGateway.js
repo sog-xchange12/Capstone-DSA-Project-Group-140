@@ -18,7 +18,9 @@ export const DECLINED_TOKEN = 'tok_declined';
 
 export function createMockPaymentGateway({ delayMs = 0 } = {}) {
   const chargesByKey = new Map();
+  const refundsByKey = new Map();
   let chargeCount = 0;
+  let refundCount = 0;
 
   return {
     async charge({ amountCents, paymentToken, idempotencyKey }) {
@@ -40,6 +42,18 @@ export function createMockPaymentGateway({ delayMs = 0 } = {}) {
     // For tests: how many times money was actually taken.
     get chargeCount() {
       return chargeCount;
+    },
+    async refund({ amountCents, chargeId, idempotencyKey }) {
+      if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+      const previous = refundsByKey.get(idempotencyKey);
+      if (previous) return previous;
+      refundCount += 1;
+      const result = { status: 'refunded', refundId: `rf_${newId()}`, amountCents, chargeId };
+      refundsByKey.set(idempotencyKey, result);
+      return result;
+    },
+    get refundCount() {
+      return refundCount;
     },
   };
 }

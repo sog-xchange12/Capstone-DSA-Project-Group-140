@@ -60,6 +60,17 @@ const toBooking = (row) =>
     cancelledAt: row.cancelled_at,
   });
 
+const toWaitlistEntry = (row) =>
+  row && withoutNulls({
+    id: row.id,
+    tierId: row.tier_id,
+    userId: row.user_id,
+    status: row.status,
+    joinedAt: row.joined_at,
+    offeredAt: row.offered_at,
+    expiresAt: row.expires_at,
+  });
+
 export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
   const sql = {
     ensureUser: db.prepare('INSERT OR IGNORE INTO users (id) VALUES (?)'),
@@ -110,6 +121,38 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     updateBooking: db.prepare(
       `UPDATE bookings SET status = ?, charge_id = ?, paid_at = ?, cancelled_at = ?
        WHERE reference = ?`,
+    ),
+    cancelBookingCompareAndSet: db.prepare(
+      `UPDATE bookings SET status = ?, cancelled_at = ?
+       WHERE reference = ? AND status = ?`,
+    ),
+    listPendingBookings: db.prepare(`SELECT * FROM bookings WHERE status = 'pending'`),
+    insertWaitlistEntry: db.prepare(
+      `INSERT INTO waitlist_entries (id, tier_id, user_id, status, joined_at, offered_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ),
+    findWaitlistEntry: db.prepare('SELECT * FROM waitlist_entries WHERE id = ?'),
+    findWaitlistEntryForUser: db.prepare(
+      'SELECT * FROM waitlist_entries WHERE tier_id = ? AND user_id = ?',
+    ),
+    listWaitlistForTier: db.prepare(
+      `SELECT * FROM waitlist_entries
+       WHERE tier_id = ? AND status = 'waiting'
+       ORDER BY joined_at ASC, rowid ASC`,
+    ),
+    updateWaitlistEntry: db.prepare(
+      `UPDATE waitlist_entries SET status = ?, offered_at = ?, expires_at = ?
+       WHERE id = ?`,
+    ),
+    findActiveOfferForUser: db.prepare(
+      `SELECT * FROM waitlist_entries
+       WHERE tier_id = ? AND user_id = ? AND status = 'offered'`,
+    ),
+    listWaitlistEntriesForTier: db.prepare(
+      'SELECT * FROM waitlist_entries WHERE tier_id = ? ORDER BY joined_at ASC, rowid ASC',
+    ),
+    listWaitlistForUser: db.prepare(
+      'SELECT * FROM waitlist_entries WHERE user_id = ? ORDER BY joined_at DESC, rowid DESC',
     ),
   };
 
@@ -213,6 +256,52 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
         booking.reference,
       );
       return findBooking(booking.reference);
+    },
+    async cancelBookingCompareAndSet(reference, expectedStatus, cancelled) {
+      return sql.cancelBookingCompareAndSet.run(
+        cancelled.status,
+        cancelled.cancelledAt ?? null,
+        reference,
+        expectedStatus,
+      ).changes === 1;
+    },
+    async listPendingBookings() {
+      return sql.listPendingBookings.all().map(toBooking);
+    },
+    async insertWaitlistEntry(entry) {
+      sql.ensureUser.run(entry.userId);
+      sql.insertWaitlistEntry.run(
+        entry.id,
+        entry.tierId,
+        entry.userId,
+        entry.status,
+        entry.joinedAt,
+        entry.offeredAt ?? null,
+        entry.expiresAt ?? null,
+      );
+      return toWaitlistEntry(sql.findWaitlistEntry.get(entry.id));
+    },
+    async findWaitlistEntry(id) {
+      return toWaitlistEntry(sql.findWaitlistEntry.get(id));
+    },
+    async findWaitlistEntryForUser(tierId, userId) {
+      return toWaitlistEntry(sql.findWaitlistEntryForUser.get(tierId, userId));
+    },
+    async listWaitlistForTier(tierId) {
+      return sql.listWaitlistForTier.all(tierId).map(toWaitlistEntry);
+    },
+    async updateWaitlistEntry(entry) {
+      sql.updateWaitlistEntry.run(entry.status, entry.offeredAt ?? null, entry.expiresAt ?? null, entry.id);
+      return toWaitlistEntry(sql.findWaitlistEntry.get(entry.id));
+    },
+    async findActiveOfferForUser(tierId, userId) {
+      return toWaitlistEntry(sql.findActiveOfferForUser.get(tierId, userId));
+    },
+    async listWaitlistEntriesForTier(tierId) {
+      return sql.listWaitlistEntriesForTier.all(tierId).map(toWaitlistEntry);
+    },
+    async listWaitlistForUser(userId) {
+      return sql.listWaitlistForUser.all(userId).map(toWaitlistEntry);
     },
 
     close() {
