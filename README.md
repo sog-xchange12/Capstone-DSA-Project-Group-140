@@ -138,6 +138,7 @@ Follow the "Done when" list in [docs/build-1.md](docs/build-1.md). Work on a bra
 
 - Work on a branch called `build-N`, open a pull request, merge to `main`. Do not push straight to `main`.
 - Never commit secrets, passwords or `.env` files.
+- Copy `.env.example` to `.env` and set different random values for `AUTH_SECRET` and `QR_SECRET`. `npm start` loads `.env`; production startup requires both secrets.
 - Money is stored as whole numbers of the smallest unit (kobo or cents), never as decimals.
 - You are responsible for every line of your project, including the lines the AI wrote.
 
@@ -159,6 +160,8 @@ docs/              milestones, user stories and API examples
 ```bash
 npm start
 ```
+
+For local development, copy `.env.example` to `.env` and replace both secret values with different random strings. Never commit `.env`; production requires both secrets to be set.
 
 Open http://localhost:3000/docs for the API docs. Every route, its inputs and its errors are listed there, and you can send test requests from the page. The page is built from the OpenAPI document in `src/http/openapi.js`, served at `/openapi.json`, so change that file whenever you change a route.
 
