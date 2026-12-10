@@ -17,11 +17,6 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What came back:** Pure sorting and search functions, domain tests, stable sorting behavior, and an `npm test` script.
 - **What was wrong (or "nothing"):** Reviewed the tests and confirmed that filtering/sorting does not mutate input. S04 acceptance criteria were incomplete in the source document and have now been written explicitly.
 
-### Prompt 2:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
-
 ## Build 3
 
 ### Prompt 1: Build 3 prompt (docs/build-3.md)
@@ -85,3 +80,8 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** Inspect the failed Build 9 workflow and make the CI install step work.
 - **What came back:** The workflow stopped in `actions/setup-node` before running tests because npm caching requires a lockfile; this package has no external dependencies.
 - **What was wrong (or "nothing"):** Generated the matching dependency-free `package-lock.json`. Verified `npm ci` and `npm test` locally: all 207 tests passed.
+
+### Prompt 3: close the submission review gaps
+- **What I asked:** Display paid tickets as scannable QR images, separate the QR signing secret from the login-token secret, and add the missing security and environment documentation.
+- **What came back:** A locally hosted QR encoder, an independent QR secret, production secret checks, and the missing documentation.
+- **What was wrong (or "nothing"):** The previous ticket page showed the signed code as plain text and reused the login secret. I added a scannable image with a manual-code fallback, reject identical configured secrets, and documented the required environment variables and security controls.
