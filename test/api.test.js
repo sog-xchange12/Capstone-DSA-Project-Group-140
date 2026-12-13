@@ -282,6 +282,10 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
         assert.equal(result.body.quantity, 2);
         assert.equal(result.body.amountCents, 5000);
         assert.match(result.body.reference, /^[A-Z2-9]{8}$/);
+        assert.equal(
+          Date.parse(result.body.holdUntil),
+          Date.parse(result.body.createdAt) + 15 * 60 * 1000,
+        );
         assert.equal('userId' in result.body, false);
 
         const view = await call('GET', `/api/events/${event.id}`);
