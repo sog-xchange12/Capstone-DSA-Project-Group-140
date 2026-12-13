@@ -7,6 +7,7 @@ import { signToken } from '../src/lib/token.js';
 import { createQrCode, verifyQrCode } from '../src/lib/qrCode.js';
 
 const SECRET = 'build-nine-test-secret';
+const QR_SECRET = 'build-nine-qr-test-secret';
 
 for (const [name, makeRepository] of Object.entries({ memory: createMemoryRepository, sqlite: createSqliteRepository })) {
   describe(`Build 9 check-in (${name})`, () => {
@@ -14,7 +15,7 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
     let baseUrl;
 
     before(async () => {
-      server = createTicketingServer({ repository: makeRepository(), authSecret: SECRET });
+      server = createTicketingServer({ repository: makeRepository(), authSecret: SECRET, qrSecret: QR_SECRET });
       await new Promise((resolve, reject) => {
         server.once('error', reject);
         server.listen(0, '127.0.0.1', resolve);
@@ -54,7 +55,8 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
 
       const qr = await call('GET', `/api/bookings/${booking.body.reference}/qr`, { token: attendee });
       assert.equal(qr.status, 200);
-      assert.ok(verifyQrCode(qr.body.code, SECRET));
+      assert.ok(verifyQrCode(qr.body.code, QR_SECRET));
+      assert.equal(verifyQrCode(qr.body.code, SECRET), null);
 
       const [payload, signature] = qr.body.code.split('.');
       const first = payload[0] === 'A' ? 'B' : 'A';
@@ -76,8 +78,15 @@ for (const [name, makeRepository] of Object.entries({ memory: createMemoryReposi
       assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
       assert.equal(response.headers.get('x-frame-options'), 'DENY');
       assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
-      assert.equal(createQrCode({ reference: 'ABC123', eventId: 'event' }, SECRET), createQrCode({ reference: 'ABC123', eventId: 'event' }, SECRET));
-      assert.equal(verifyQrCode(createQrCode({ reference: 'ABC123', eventId: 'event' }, 'wrong-signing-secret'), SECRET), null);
+      assert.equal(createQrCode({ reference: 'ABC123', eventId: 'event' }, QR_SECRET), createQrCode({ reference: 'ABC123', eventId: 'event' }, QR_SECRET));
+      assert.equal(verifyQrCode(createQrCode({ reference: 'ABC123', eventId: 'event' }, 'wrong-signing-secret'), QR_SECRET), null);
+    });
+
+    it('refuses to reuse the login-token secret for QR tickets', () => {
+      assert.throws(
+        () => createTicketingServer({ authSecret: SECRET, qrSecret: SECRET }),
+        /must be different/,
+      );
     });
 
     it('rejects cancelled and refunded booking codes', async () => {

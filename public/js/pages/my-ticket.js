@@ -41,9 +41,33 @@ async function loadTickets() {
           qrButton.addEventListener('click', async () => {
             try {
               const { code } = await api.getBookingQr(booking.reference);
-              const qr = document.createElement('pre');
-              qr.textContent = code;
-              qrButton.replaceWith(qr);
+              if (typeof window.QRCode !== 'function') {
+                throw new Error('The QR code encoder could not be loaded.');
+              }
+
+              const qrPanel = document.createElement('div');
+              qrPanel.className = 'qr-panel';
+              const description = document.createElement('p');
+              description.textContent = 'Show this QR code to staff at the event.';
+              const qrImage = document.createElement('div');
+              qrImage.className = 'qr-image';
+              qrImage.setAttribute('role', 'img');
+              qrImage.setAttribute('aria-label', `QR ticket for booking ${booking.reference}`);
+              new window.QRCode(qrImage, {
+                text: code,
+                width: 256,
+                height: 256,
+                correctLevel: window.QRCode.CorrectLevel.M,
+              });
+
+              const manualCode = document.createElement('details');
+              const summary = document.createElement('summary');
+              summary.textContent = 'Show code for manual entry';
+              const codeText = document.createElement('code');
+              codeText.textContent = code;
+              manualCode.append(summary, codeText);
+              qrPanel.append(description, qrImage, manualCode);
+              qrButton.replaceWith(qrPanel);
             } catch (error) {
               pageMessage.textContent = error.message;
             }

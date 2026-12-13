@@ -7,7 +7,7 @@ import { createMockPaymentGateway } from './lib/mockPaymentGateway.js';
 import { createSqliteRepository } from './repositories/sqlite.js';
 import { createBookingService } from './services/bookingService.js';
 import { createEventService } from './services/eventService.js';
-import { AUTH_SECRET, DATABASE_PATH, PORT } from './config.js';
+import { AUTH_SECRET, DATABASE_PATH, PORT, QR_SECRET } from './config.js';
 import { createAuthService } from './services/authService.js';
 import { createClock } from './lib/clock.js';
 import { createSeatService } from './services/seatService.js';
@@ -23,10 +23,15 @@ export function createTicketingServer({
   paymentGateway = createMockPaymentGateway(),
   // The secret that signs login tokens. Tests pass their own.
   authSecret = AUTH_SECRET ?? randomBytes(32).toString('hex'),
+  qrSecret = QR_SECRET ?? randomBytes(32).toString('hex'),
   clock = createClock(),
   holdTimeMs = 15 * 60 * 1000,
   offerTimeMs = 15 * 60 * 1000,
 } = {}) {
+  if (authSecret === qrSecret) {
+    throw new Error('AUTH_SECRET and QR_SECRET must be different values');
+  }
+
   const eventService = createEventService({ repository });
   const seatService = createSeatService({ repository, clock, offerTimeMs });
   const bookingService = createBookingService({
@@ -38,7 +43,7 @@ export function createTicketingServer({
   });
   const authService = createAuthService({ repository, authSecret });
   const waitlistService = createWaitlistService({ repository, seatService, clock });
-  const checkinService = createCheckinService({ repository, qrSecret: authSecret, now: clock.now });
+  const checkinService = createCheckinService({ repository, qrSecret, now: clock.now });
   const maintenance = createMaintenance({ repository, seatService, clock, holdTimeMs });
   const router = registerApiRoutes(new Router(), {
     eventService,
@@ -57,6 +62,15 @@ export function createTicketingServer({
 
 // The real server keeps its data in a SQLite file, so it survives a restart.
 export function startServer(port = PORT, databasePath = DATABASE_PATH) {
+  if (process.env.NODE_ENV === 'production') {
+    if (!AUTH_SECRET || !QR_SECRET) {
+      throw new Error('AUTH_SECRET and QR_SECRET must both be set in production');
+    }
+    if (AUTH_SECRET === QR_SECRET) {
+      throw new Error('AUTH_SECRET and QR_SECRET must be different values');
+    }
+  }
+
   const repository = createSqliteRepository({ path: databasePath });
   const server = createTicketingServer({ repository });
   const maintenanceTimer = setInterval(() => {
@@ -71,6 +85,7 @@ export function startServer(port = PORT, databasePath = DATABASE_PATH) {
     console.log(`Event ticketing server listening on port ${port}`);
     console.log(`Data is stored in ${databasePath}`);
     if (!AUTH_SECRET) console.log('AUTH_SECRET is not set: logins end when the server restarts.');
+    if (!QR_SECRET) console.log('QR_SECRET is not set: QR codes change when the server restarts.');
   });
 
   const shutDown = () => server.close(() => process.exit(0));
