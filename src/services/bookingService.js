@@ -78,7 +78,11 @@ export function createBookingService({
         createdAt: now().toISOString(),
       };
       try {
-        return toPublicBooking(await repository.insertBooking(booking));
+        const savedBooking = await repository.insertBooking(booking);
+        return {
+          ...toPublicBooking(savedBooking),
+          holdUntil: new Date(new Date(savedBooking.createdAt).getTime() + holdTimeMs).toISOString(),
+        };
       } catch (error) {
         // The seats are ours but the booking was not saved: give them back.
         await repository.releaseSeats(tierId, quantity);

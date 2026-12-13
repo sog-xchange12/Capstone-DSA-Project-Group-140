@@ -259,7 +259,7 @@ export const openApiDocument = {
         security: asUser,
         requestBody: { required: true, ...json(ref('NewBooking')) },
         responses: {
-          201: { description: 'The pending booking.', ...json(ref('Booking')) },
+          201: { description: 'The pending booking and its seat-hold expiry.', ...json(ref('PendingBooking')) },
           400: errors.validation,
           401: errors.unauthenticated,
           404: errors.notFound,
@@ -580,6 +580,22 @@ export const openApiDocument = {
           paidAt: { type: 'string', format: 'date-time' },
           cancelledAt: { type: 'string', format: 'date-time' },
         },
+      },
+      PendingBooking: {
+        allOf: [
+          ref('Booking'),
+          {
+            type: 'object',
+            required: ['holdUntil'],
+            properties: {
+              holdUntil: {
+                type: 'string',
+                format: 'date-time',
+                description: 'Time when the pending seat hold expires.',
+              },
+            },
+          },
+        ],
       },
     },
   },
